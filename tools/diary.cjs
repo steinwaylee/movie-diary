@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
+const { pageFor } = require("./pages.cjs");
 const {
   file,
   years,
@@ -123,6 +124,11 @@ async function run(args) {
   if (fresh) {
     assert.ok(action === "add", "新年份请先添加第一部已看电影");
     assert.ok(!fs.existsSync(dst), "年度文件已存在，请先核对 data/years.js");
+    assert.ok(
+      !fs.existsSync(file(rawYear)),
+      "年份目录已存在，请先核对 " + rawYear,
+    );
+    console.log(mode, rawYear + "/index.html");
   }
   const report = fresh ? { films: [] } : load(year);
   const input =
@@ -153,9 +159,18 @@ async function run(args) {
       "window.movieYears = [" + [...registered, year].sort().join(", ") + "]",
     );
     assert.notEqual(updated, old, "请检查年度清单格式");
+    const page = pageFor(year);
     fs.writeFileSync(dst, contents, { flag: "wx" });
     try {
-      write(registry, updated);
+      fs.mkdirSync(file(rawYear));
+      try {
+        fs.writeFileSync(page.path, page.content, { flag: "wx" });
+        write(registry, updated);
+      } catch (error) {
+        fs.rmSync(page.path, { force: true });
+        fs.rmdirSync(file(rawYear));
+        throw error;
+      }
     } catch (error) {
       fs.unlinkSync(dst);
       throw error;

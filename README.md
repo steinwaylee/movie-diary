@@ -1,6 +1,8 @@
 # 观影手记
 
-按年份浏览个人观影日记。打开 [2026 年报](https://steinwaylee.github.io/movie-diary/?year=2026) 或直接双击本地的 `index.html`。静态页面无需构建或登录，观众可以查询和筛选，无法修改片单。
+按年份浏览个人观影日记。[首页](https://steinwaylee.github.io/movie-diary/) 展示最新收录的年份，[2026 年报](https://steinwaylee.github.io/movie-diary/2026/) 始终打开 2026 年。也可以直接双击本地的 `index.html` 或 `2026/index.html`。静态页面无需登录，观众可以查询和筛选，无法修改片单。
+
+首次打开默认浅色。点导航栏右侧的半圆图标，可选浅色、深色或跟随系统。外观偏好只保存在当前浏览器，禁用本地存储时仍可在当前页面切换。
 
 ## 接手维护
 
@@ -27,13 +29,13 @@ npm test
 推荐用 `npm run diary -- add 2027 .local/film.json` 预览第一部电影，确认后追加 `--write` 自动完成下面前两步。也可以手动维护。
 
 1. 建立 `data/2027.js`，写入 `window.movieReport = { films: [ /* 第一部电影的完整记录 */ ] };`。参考上一年一条记录的字段，配好海报。封面、推荐、年度电影、精选、待看和回顾均可稍后补充。
-2. 将 `data/years.js` 改为 `window.movieYears = [2026, 2027];`。默认展示最近一年，有多个年份时自动显示切换菜单。旧链接 `?year=2026` 仍可使用。
+2. 将 `data/years.js` 改为 `window.movieYears = [2026, 2027];`，运行 `node tools/pages.cjs --write` 生成 `2027/index.html`。有多个年份时导航栏显示切换菜单，旧链接 `?year=2026` 仍可使用。
 3. 在项目根目录运行 `node tools/check.cjs` 检查记录、交叉引用和海报。用浏览器分别打开两个年份，核对手机布局、片单、搜索和播放。
 4. 提交改动到 main 分支并推送。GitHub Pages 从 main 的根目录发布。所有提交内容均公开。
 
 ## 代码位置
 
-- `index.html` 和 `css/site.css` 定义共享结构和样式。
+- `index.html` 和 `css/site.css` 定义共享结构和样式。修改根目录的 HTML 后运行 `node tools/pages.cjs --write`，将生成的年度入口一并提交。只改 CSS、JS 或已有片单时无需重新生成。
 - `js/app.js` 加载年度数据、封面和精选，`js/diary.js` 管理片单、搜索与详情。
 - `js/stats.js` 计算统计并绘制日历和图表，`js/story.js` 控制回顾播放。
 

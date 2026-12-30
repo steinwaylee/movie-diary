@@ -7,6 +7,7 @@
     <title>观影手记</title>
     <meta name="referrer" content="no-referrer" />
     <link rel="icon" type="image/svg+xml" sizes="any" href="./assets/film-slate.svg" />
+    <script src="./js/appearance.js"></script>
     <link rel="stylesheet" href="./css/site.css" />
     <script defer src="./data/years.js"></script>
     <script defer src="./js/stats.js"></script>
@@ -36,6 +37,17 @@
               /></svg
             >随机回看
           </button>
+          <label class="appearance" title="切换外观">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8" />
+              <path d="M12 3a9 9 0 0 1 0 18Z" fill="currentColor" />
+            </svg>
+            <select id="appearance" aria-label="外观">
+              <option value="light">浅色</option>
+              <option value="dark">深色</option>
+              <option value="system">跟随系统</option>
+            </select>
+          </label>
         </div>
       </nav>
       <div class="hero">

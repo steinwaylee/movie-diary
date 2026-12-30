@@ -75,18 +75,32 @@ function addTitle(el, x) {
   }
 }
 
+// Resolve shared assets from js/app.js for both the homepage and /YYYY/.
+const siteRoot = new URL("../", document.currentScript.src);
+
 function loadYear() {
   const years = [...window.movieYears].sort((a, b) => b - a);
-  const requested = Number(new URLSearchParams(location.search).get("year"));
+  const archive = document.documentElement.dataset.year;
+  const requested = Number(
+    archive || new URLSearchParams(location.search).get("year"),
+  );
+  if (archive && !years.includes(requested)) {
+    $("#error").hidden = false;
+    $("#error").textContent = "找不到这个年份的观影记录。";
+    return;
+  }
   const year = years.includes(requested) ? requested : years[0];
   const picker = $("#yearPicker");
   years.forEach((y) => picker.add(new Option(y + " 年", y, false, y === year)));
   picker.hidden = years.length === 1;
   picker.onchange = () => {
-    location.search = "?year=" + picker.value;
+    const entry = location.protocol === "file:" ? "index.html" : "";
+    const target = new URL(picker.value + "/" + entry, siteRoot);
+    target.hash = location.hash;
+    location.assign(target);
   };
   const script = document.createElement("script");
-  script.src = "./data/" + year + ".js";
+  script.src = new URL("data/" + year + ".js", siteRoot).href;
   script.onload = () => {
     try {
       start(year, window.movieReport);
@@ -105,7 +119,8 @@ function loadYear() {
 }
 
 function start(year, report) {
-  const poster = (x) => "./assets/posters/" + x.id + ".jpg";
+  const poster = (x) =>
+    new URL("assets/posters/" + x.id + ".jpg", siteRoot).href;
   const films = report.films
     .map((x) => ({
       ...x,

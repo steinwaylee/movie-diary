@@ -17,6 +17,7 @@ test("在临时副本验证跨年、待看、改分和拒绝无效输入", (t) =
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "movie-test-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const local = (...parts) => path.join(dir, ...parts);
+  fs.copyFileSync(file("index.html"), local("index.html"));
   for (const folder of ["tools", "data", "assets"])
     fs.cpSync(file(folder), local(folder), { recursive: true });
   const call = (...args) =>
@@ -34,7 +35,12 @@ test("在临时副本验证跨年、待看、改分和拒绝无效输入", (t) =
   prepare(film);
   call("add", y, draft);
   assert.ok(!fs.existsSync(target));
+  assert.ok(!fs.existsSync(local(y)));
   call("add", y, draft, "--write");
+  const page = fs.readFileSync(local(y, "index.html"), "utf8");
+  assert.ok(page.includes('data-year="' + y + '"'));
+  assert.ok(page.includes('src="../js/app.js"'));
+  assert.ok(page.includes('href="#ten"'));
   assert.match(
     fs.readFileSync(local("data", "years.js"), "utf8"),
     new RegExp(y),

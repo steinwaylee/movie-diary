@@ -4,19 +4,25 @@ const { pathToFileURL } = require("node:url");
 const { file, years, load } = require("./report.cjs");
 const assert = require("node:assert/strict");
 
+function annualUrl(base, year) {
+  const index = base.startsWith("file:") ? "index.html" : "";
+  return new URL(year + "/" + index, base).href;
+}
+
 async function inspect(page, base, year) {
-  const url = new URL(base);
-  url.searchParams.set("year", year);
   const report = load(year);
   const { films, picks = [], plans = [], stories = [] } = report;
-  await page.goto(url.href);
+  await page.goto(annualUrl(base, year));
   await page.waitForSelector("#films .movie");
   assert.equal(await page.title(), year + " · 观影手记");
   assert.equal(await page.locator("#films .movie").count(), films.length);
   assert.equal(await page.locator("#ranking .movie").count(), picks.length);
   const stars = films.filter((film) => film.rating === 5);
   assert.equal(await page.locator("#starlog").isVisible(), stars.length > 0);
-  assert.equal(await page.locator("#favs .movie:visible").count(), stars.length);
+  assert.equal(
+    await page.locator("#favs .movie:visible").count(),
+    stars.length,
+  );
   assert.equal(await page.locator(".plan").count(), plans.length);
   assert.equal(
     await page.locator("#saveTen,#choose,#edit,.move,.pickActions").count(),
@@ -104,6 +110,30 @@ async function inspect(page, base, year) {
   );
 }
 
+async function checkAppearance(page) {
+  const picker = page.locator("#appearance");
+  const expectScheme = (scheme) =>
+    page.waitForFunction(
+      (value) => getComputedStyle(document.body).colorScheme === value,
+      scheme,
+    );
+  await page.emulateMedia({ colorScheme: "dark" });
+  assert.equal(await picker.inputValue(), "light");
+  await expectScheme("light");
+  await picker.selectOption("dark");
+  await expectScheme("dark");
+  await page.reload();
+  assert.equal(await picker.inputValue(), "dark");
+  await page.emulateMedia({ colorScheme: "light" });
+  await expectScheme("dark");
+  await picker.selectOption("system");
+  await expectScheme("light");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expectScheme("dark");
+  await picker.selectOption("light");
+  await expectScheme("light");
+}
+
 async function main() {
   const remote = process.argv[2];
   if (remote) assert.match(remote, /^https?:\/\//);
@@ -125,15 +155,25 @@ async function main() {
     page.on("response", (r) => {
       if (r.status() >= 400) errors.push(r.status() + " " + r.url());
     });
-    for (const y of years()) await inspect(page, base, y);
-    if (years().length > 1) {
-      const first = years()[0];
+    const registered = years();
+    const latest = Math.max(...registered);
+    const first = Math.min(...registered);
+    for (const y of registered) await inspect(page, base, y);
+    await page.goto(base);
+    await page.waitForSelector("#films .movie");
+    assert.equal(await page.innerText("#year"), String(latest));
+    await checkAppearance(page);
+    if (registered.length > 1) {
       await page.selectOption("#yearPicker", String(first));
-      await page.waitForFunction(
-        (y) => document.title.startsWith(y + " · "),
-        first,
-      );
+      await page.waitForURL(annualUrl(base, first));
+      await page.waitForSelector("#films .movie");
+      assert.equal(await page.innerText("#year"), String(first));
     }
+    const legacy = new URL(base);
+    legacy.searchParams.set("year", first);
+    await page.goto(legacy.href);
+    await page.waitForSelector("#films .movie");
+    assert.equal(await page.innerText("#year"), String(first));
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();
