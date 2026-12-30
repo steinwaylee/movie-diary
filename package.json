@@ -1,0 +1,17 @@
+{
+  "name": "movie-diary",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "diary": "node tools/diary.cjs",
+    "check": "node tools/check.cjs",
+    "test": "node tools/check.cjs && node --test tools/*.test.cjs",
+    "smoke": "node tools/smoke.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1",
+    "prettier": "3.5.3"
+  }
+}

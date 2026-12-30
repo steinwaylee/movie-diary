@@ -1,0 +1,12 @@
+.DS_Store
+node_modules/
+
+# Local exports, drafts and test artifacts
+.local/
+*.zip
+*.csv
+.env
+.env.*
+__pycache__/
+playwright-report/
+test-results/
