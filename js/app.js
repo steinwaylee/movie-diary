@@ -50,17 +50,14 @@ const cn = {
   Belgium: "比利时",
 };
 const names = (a) => a.map((v) => cn[v] || v).join(" · "),
-  avg = (a) =>
-    !a.length
-      ? "—"
-      : (a.reduce((s, x) => s + x.rating, 0) / a.length).toFixed(2);
+  avg = movieYear.average;
 const fullName = (x) => x.title + " · " + x.zh;
 function paintStars(el, r) {
   el.className = "filmStars";
   el.setAttribute("role", "img");
   el.setAttribute("aria-label", r + " 星，满分 5 星");
   el.title = r + " / 5";
-  el.textContent = "★".repeat(Math.floor(r)) + (r % 1 ? "½" : "");
+  el.textContent = movieYear.stars(r);
 }
 function addTitle(el, x) {
   el.textContent = x.title;
@@ -122,13 +119,11 @@ function loadYear() {
 function start(year, report) {
   const poster = (x) =>
     new URL("assets/posters/" + x.id + ".jpg", siteRoot).href;
-  const films = report.films
-    .map((x) => ({
-      ...x,
-      monthNumber: Number(x.date.slice(0, 2)),
-      pic: poster(x),
-    }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  const films = movieYear.chronological(report.films).map((x) => ({
+    ...x,
+    monthNumber: Number(x.date.slice(0, 2)),
+    pic: poster(x),
+  }));
   const plans = (report.plans || []).map((x) => ({ ...x, pic: poster(x) }));
   const byId = new Map([...films, ...plans].map((x) => [x.id, x]));
   const items = (ids) => (ids || []).map((id) => byId.get(id));
@@ -137,9 +132,8 @@ function start(year, report) {
   document.title = year + " · 观影手记";
   all(".yearLabel,#year").forEach((el) => (el.textContent = year));
   $("#list h2").textContent = films.length + " 部电影";
-  const featured = items(
-    report.cover?.length ? report.cover : films.slice(0, 5).map((x) => x.id),
-  );
+  const featured = items(movieYear.coverIds(year, report));
+  $(".stage").hidden = !featured.length;
   $(".stage").classList.toggle("compact", featured.length !== 5);
   featured.forEach((x, i) => {
     const button = document.createElement("button"),
@@ -164,7 +158,7 @@ function start(year, report) {
   }
   const picks = items(report.picks);
   const special = items(report.recommended);
-  const screenings = items(report.screenings?.ids);
+  const screenings = movieYear.chronological(items(report.screenings?.ids));
   const stars = films.filter((x) => x.rating === 5);
   $("#ten").hidden =
     !picks.length && !stars.length && !special.length && !screenings.length;
@@ -185,7 +179,6 @@ function start(year, report) {
   if (screenings.length) {
     $("#format").textContent = report.screenings.format;
     $("#venue").textContent = report.screenings.venue;
-    screenings.sort((a, b) => a.date.localeCompare(b.date));
     screenings.forEach((film, i) => {
       const button = document.createElement("button");
       button.className = "movie";

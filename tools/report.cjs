@@ -2,6 +2,7 @@
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+const { average, calendar, duration, eligible } = require("../js/year.js");
 const root = path.resolve(__dirname, "..");
 const file = (...parts) => path.join(root, ...parts);
 
@@ -113,7 +114,13 @@ function validate(
         title + " 缺少 " + key,
       );
   }
-  if (winner) assert.ok(watched.has(winner), "年度电影不在片单中");
+  if (winner) {
+    assert.ok(watched.has(winner), "年度电影不在片单中");
+    assert.ok(
+      cover.length !== 5 || !cover.includes(winner) || cover[2] === winner,
+      "五张封面的中央应为年度电影",
+    );
+  }
   assert.ok(cover.length <= 5 && picks.length <= 10);
   if (screenings) {
     assert.ok(
@@ -134,32 +141,29 @@ function validate(
   }
   for (const id of [...picks, ...cover])
     assert.ok(
-      watched.get(id).year >= year - 1,
+      eligible(year, watched.get(id)),
       "封面与十佳仅限当年及前一年的作品 " + id,
     );
+  const { variables } = calendar(year, films);
   for (const slide of stories) {
     assert.ok(ids.has(slide.id), "回顾引用了未知影片 " + slide.id);
     for (const key of ["headline", "title", "text"]) {
       assert.ok(text(slide[key]), "回顾缺少 " + key);
       for (const [, k] of slide[key].matchAll(/\{(\w+)\}/g))
-        assert.ok(
-          ["count", "hours", "minutes", "sundays", "novemberMean"].includes(k),
-          "未知回顾变量 " + k,
-        );
+        assert.ok(Object.hasOwn(variables, k), "未知回顾变量 " + k);
     }
   }
 }
 function summary(year, report) {
   const a = report.films;
-  const minutes = a.reduce((n, x) => n + x.minutes, 0);
-  const avg = (a.reduce((n, x) => n + x.rating, 0) / a.length).toFixed(2);
+  const { hours, minutes } = duration(a);
   return [
     year,
     a.length + " 部已看",
     (report.plans || []).length + " 部待看",
     (report.picks || []).length + " 部精选",
-    "均分 " + avg,
-    Math.floor(minutes / 60) + " 小时 " + (minutes % 60) + " 分",
+    "均分 " + average(a),
+    hours + " 小时 " + minutes + " 分",
   ].join(" · ");
 }
 module.exports = { file, years, load, validate, summary, posterPath };

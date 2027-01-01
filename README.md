@@ -1,42 +1,34 @@
 # 观影手记
 
-按年份浏览个人观影日记。[首页](https://steinwaylee.github.io/movie-diary/) 展示最新收录的年份，[2026 年报](https://steinwaylee.github.io/movie-diary/2026/) 始终打开 2026 年。也可以直接双击本地的 `index.html` 或 `2026/index.html`。静态页面无需登录，观众可以查询和筛选，无法修改片单。
+[首页](https://steinwaylee.github.io/movie-diary/) 展示最近登记的年份。[2026 年报](https://steinwaylee.github.io/movie-diary/2026/) 和对应二维码始终指向同一份归档。也可以双击本地的 `index.html` 或 `2026/index.html`。网页只读，无需安装依赖或登录。浅色、深色和跟随系统的偏好仅保存在本机。
 
-首次打开默认浅色。点导航栏右侧的半圆图标，可选浅色、深色或跟随系统。外观偏好只保存在当前浏览器，禁用本地存储时仍可在当前页面切换。
+## 明年怎么更新
 
-## 接手维护
+1. 安装 Node.js 22+，在仓库根目录运行 `npm ci`。按[工具手册](tools/README.md)从 Letterboxd 导出包提取当年的记录，补齐影片资料并核对海报。
+2. 运行 `npm run diary -- add 2027 .local/films.json` 预览。核对后在末尾追加 `--write`。第一批电影会自动创建 `data/2027.js`、登记 `data/years.js` 并生成 `2027/index.html`。以后只添加新记录。
+3. 年末在年度数据中选定封面、十佳和回顾内容。运行 `npm test` 和 `npm run smoke` 检查全站。需要朋友圈配图时用 `npm run share -- 2027` 预览，追加 `--write` 导出。
+4. 发布前检查 Git 变更。GitHub Pages 从 main 分支根目录发布，所有提交内容均公开。个人导出、剧照、票根、配图配置和生成图片保留在忽略的 `.local/`。
 
-- [Agent 接手指南](AGENTS.md) 包含项目约定、隐私边界和发布检查。
-- [工具手册](tools/README.md) 包含导出包提取、待看转已看、改分、海报管理和自动化测试。
+想先试一遍可运行 `npm run smoke:next`。它在临时副本里创建下一年，测试结束即清理。浏览器安装与 Chrome 选项见[工具手册](tools/README.md)。后续维护者也请阅读[接手指南](AGENTS.md)。
 
-```sh
-node tools/diary.cjs summary
-npm ci
-npm test
-```
+## 年度数据
 
-## 更新电影
+每年一份 `data/YYYY.js`，唯一必填项是非空的 `films`。各列表使用字符串形式的 TMDB 电影编号，海报按编号跨年复用，存放在 `assets/posters/<id>.jpg`。
 
-编辑 `data/2026.js`。每部电影使用字符串形式的 TMDB 电影编号作为 `id`，对应海报放在 `assets/posters/<id>.jpg`。保留公开的 Letterboxd 影片页和豆瓣条目链接。不要提交个人日记链接、导出包、票根或凭据。
-
-- `films` 只收录已看且已评分的电影。每部一条记录，`date` 用当年的 MM.DD，`year` 是电影出品年份，`minutes` 是片长，`rating` 为半星步进的数值。
-- 看完待看电影后，把对应条目从 `plans` 移入 `films`，按现有记录补齐实际日期、评分、片长、类型、地区、导演和公开链接。检查 `stories` 中的待看文案。
-- `picks` 按展示顺序列出最多十个编号。十佳和封面选取当年及前一年的作品。`winner` 是年度电影，`recommended` 是特别推荐。`cover` 的五张海报从左到右排列，第三张居中。
-- 全年五星电影按观影日期自动列出，包含往年上映的作品。五星短文 `starNote` 和回顾 `stories` 单独维护。回顾可用 {count}、{hours}、{minutes}、{sundays}、{novemberMean}。更新记录时检查其余手写数字。
-
-## 新增 2027 年
-
-推荐用 `npm run diary -- add 2027 .local/film.json` 预览第一部电影，确认后追加 `--write` 自动完成下面前两步。也可以手动维护。
-
-1. 建立 `data/2027.js`，写入 `window.movieReport = { films: [ /* 第一部电影的完整记录 */ ] };`。参考上一年一条记录的字段，配好海报。封面、推荐、年度电影、精选、待看和回顾均可稍后补充。
-2. 将 `data/years.js` 改为 `window.movieYears = [2026, 2027];`，运行 `node tools/pages.cjs --write` 生成 `2027/index.html`。有多个年份时导航栏显示切换菜单，旧链接 `?year=2026` 仍可使用。
-3. 在项目根目录运行 `node tools/check.cjs` 检查记录、交叉引用和海报。用浏览器分别打开两个年份，核对手机布局、片单、搜索和播放。
-4. 提交改动到 main 分支并推送。GitHub Pages 从 main 的根目录发布。所有提交内容均公开。
+| 字段 | 用途 |
+| --- | --- |
+| `films` | 已看且已评分，每部每年一条。`date` 是当年的观影日 MM.DD，`year` 是出品年份，`minutes` 为片长，`rating` 按半星递增。 |
+| `plans` | 待看，不计入统计。录入同编号的实际观影记录时移除。 |
+| `cover` | 从左至右最多五张，五张时年度电影放在中间。留空时优先从精选和观影记录中选取当年及上年作品。 |
+| `picks`、`winner`、`recommended` | 精选按网页展示顺序列出最多十部，仅限当年及上年作品。年度电影和特别推荐单独指定。 |
+| `screenings` | 特别放映，包含格式 `format`、影院 `venue`、影片编号列表 `ids`。网页和配图共用。 |
+| `starNote`、`stories` | 五星短文和回顾幻灯片。每页含 `id`、`headline`、`title`、`text`。支持 `{count}`、`{hours}`、`{minutes}`、`{sundays}`、`{month1Mean}` 至 `{month12Mean}`。旧的 `{novemberMean}` 仍可用。 |
 
 ## 代码位置
 
-- `index.html` 和 `css/site.css` 定义共享结构和样式。修改根目录的 HTML 后运行 `node tools/pages.cjs --write`，将生成的年度入口一并提交。只改 CSS、JS 或已有片单时无需重新生成。
-- `js/app.js` 加载年度数据、封面和精选，`js/diary.js` 管理片单、搜索与详情。
-- `js/stats.js` 计算统计并绘制日历和图表，`js/story.js` 控制回顾播放。
+- `index.html` 和 `css/site.css` 定义共享页面。修改根模板后用 `node tools/pages.cjs --write` 同步年度入口。旧链接 `?year=2026` 仍可使用。
+- `js/year.js` 集中处理排序、统计、封面规则和星级，网页和 Node 工具共用。
+- `js/app.js` 加载年度内容，`js/diary.js` 管理筛选和详情，`js/stats.js` 绘制日历和图表，`js/story.js` 控制回顾播放，`js/appearance.js` 管理主题。
+- `tools/report.cjs` 读取和校验数据，`tools/diary.cjs` 维护记录，`tools/share/` 负责离线配图。
 
 影片资料来自 [Letterboxd](https://letterboxd.com/)，海报来自 [TMDB](https://www.themoviedb.org/)，图片版权归各自权利人所有。

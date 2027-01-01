@@ -3,6 +3,7 @@ const { chromium } = require("playwright");
 const { pathToFileURL } = require("node:url");
 const { file, years, load } = require("./report.cjs");
 const assert = require("node:assert/strict");
+const { coverIds, duration } = require("../js/year.js");
 
 function annualUrl(base, year) {
   const index = base.startsWith("file:") ? "index.html" : "";
@@ -15,6 +16,24 @@ async function inspect(page, base, year) {
   await page.goto(annualUrl(base, year));
   await page.waitForSelector("#films .movie");
   assert.equal(await page.title(), year + " · 观影手记");
+  const { hours, minutes } = duration(films);
+  assert.equal(
+    await page.innerText("#summary"),
+    films.length + " 部电影，" + hours + " 小时 " + minutes + " 分钟",
+  );
+  const covers = coverIds(year, report);
+  assert.equal(await page.isVisible(".stage"), covers.length > 0);
+  assert.deepEqual(
+    await page
+      .locator(".stage img")
+      .evaluateAll((imgs) => imgs.map((img) => img.src.split("/").at(-1))),
+    covers.map((id) => id + ".jpg"),
+  );
+  assert.equal(await page.isVisible("#play"), stories.length > 0);
+  assert.equal(
+    await page.locator("#screeningFilms button").count(),
+    report.screenings?.ids.length || 0,
+  );
   assert.equal(await page.locator("#films .movie").count(), films.length);
   assert.equal(await page.locator("#ranking .movie").count(), picks.length);
   const stars = films.filter((film) => film.rating === 5);

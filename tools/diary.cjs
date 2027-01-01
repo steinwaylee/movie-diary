@@ -1,5 +1,6 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
+const { chronological } = require("../js/year.js");
 const { pageFor } = require("./pages.cjs");
 const {
   file,
@@ -12,7 +13,7 @@ const {
 
 const help = `npm run diary -- <命令> [--write]
   summary [年]                      查看统计、待看、十佳和年度电影
-  add 年 电影.json                   添加已看电影，首部会创建年份并登记
+  add 年 电影.json                   添加已看电影或数组，首批会创建年份并登记
   plan 年 计划.json                  添加待看电影
   rate 年 TMDB编号 评分              修改已看电影的评分
   poster TMDB编号 海报.jpg            添加或替换海报
@@ -21,12 +22,29 @@ const help = `npm run diary -- <命令> [--write]
 
 function apply(report, action, input) {
   const next = structuredClone(report);
+  const batch = Array.isArray(input) ? input : [input];
+  assert.ok(
+    batch.length && (action !== "rate" || batch.length === 1),
+    "请提供有效的电影记录",
+  );
+  for (const entry of batch) {
+    update(next, action, entry);
+  }
+  if (action === "add") next.films = chronological(next.films);
+  return next;
+}
+
+function update(next, action, input) {
+  assert.ok(
+    input && typeof input.id === "string",
+    "每部电影都需提供 TMDB 编号，请先补齐导出记录",
+  );
   const watched = next.films.find((x) => x.id === input.id);
   if (action === "rate") {
     assert.ok(watched, "仅能为已看电影改分");
     watched.rating = input.rating;
   } else {
-    assert.ok(!watched, "已收录此电影，如需改分请用 rate");
+    assert.ok(!watched, "已收录此电影 " + input.id + "，如需改分请用 rate");
     if (action === "add") {
       const planned = next.plans?.some((x) => x.id === input.id);
       if (planned) {
@@ -36,12 +54,10 @@ function apply(report, action, input) {
           next.stories = next.stories.filter((s) => s.id !== input.id);
       }
       next.films.push(input);
-      next.films.sort((a, b) => a.date.localeCompare(b.date));
     } else if (action === "plan") {
       (next.plans ??= []).push(input);
     } else throw new Error("未知命令 " + action);
   }
-  return next;
 }
 
 async function format(report, original = "") {
@@ -138,7 +154,12 @@ async function run(args) {
   const next = apply(report, action, input);
   validate(year, next);
   if (!fresh) console.log("原有", summary(year, report));
-  console.log(mode, action, input.id, summary(year, next));
+  console.log(
+    mode,
+    action,
+    Array.isArray(input) ? input.length + " 条" : input.id,
+    summary(year, next),
+  );
   console.log(
     "复核 stories、starNote 及十佳。待看转已看会移除对应的待看回顾页。",
   );

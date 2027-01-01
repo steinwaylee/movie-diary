@@ -1,9 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
-const path = require("node:path");
-const os = require("node:os");
-const { execFileSync } = require("node:child_process");
+const { sandbox } = require("./next-year.cjs");
 const { load, years, file } = require("./report.cjs");
 const { format } = require("./diary.cjs");
 
@@ -14,24 +12,18 @@ test("已发布的年度数据可无损读写", async () => {
   }
 });
 test("在临时副本验证跨年、待看、改分和拒绝无效输入", (t) => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "movie-test-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const local = (...parts) => path.join(dir, ...parts);
-  fs.copyFileSync(file("index.html"), local("index.html"));
-  for (const folder of ["tools", "data", "assets"])
-    fs.cpSync(file(folder), local(folder), { recursive: true });
-  const call = (...args) =>
-    execFileSync(process.execPath, ["tools/diary.cjs", ...args], {
-      cwd: dir,
-      env: { ...process.env, NODE_PATH: file("node_modules") },
-      stdio: "pipe",
-    });
+  const { local, run, cleanup } = sandbox();
+  t.after(cleanup);
+  const call = (...args) => run("diary", ...args);
   const y = String(Math.max(...years()) + 1),
     target = local("data", y + ".js");
   const record = load(years()[0]).films[0];
   const draft = local("draft.json");
   const prepare = (obj) => fs.writeFileSync(draft, JSON.stringify(obj));
   const film = { ...record, date: "01.01", rating: 3 };
+  prepare([film, film]);
+  assert.throws(() => call("add", y, draft, "--write"), /已收录/);
+  assert.ok(!fs.existsSync(target));
   prepare(film);
   call("add", y, draft);
   assert.ok(!fs.existsSync(target));
@@ -75,4 +67,82 @@ test("在临时副本验证跨年、待看、改分和拒绝无效输入", (t) =
   const output = call("summary", y).toString();
   assert.match(output, /2 部已看 · 0 部待看.*均分 3.75/);
   assert.match(fs.readFileSync(target, "utf8"), /05\.02/);
+  const previous = fs.readFileSync(target, "utf8");
+  const batch = ["888888888", "777777777"].map((id, i) => ({
+    ...film,
+    id,
+    date: i ? "02.01" : "03.01",
+  }));
+  for (const f of batch)
+    call("poster", f.id, local("assets/posters", film.id + ".jpg"), "--write");
+  prepare([batch[0], { ...batch[1], rating: 0 }]);
+  assert.throws(() => call("add", y, draft, "--write"), /评分/);
+  assert.equal(fs.readFileSync(target, "utf8"), previous);
+  prepare(batch);
+  call("add", y, draft, "--write");
+  assert.match(call("summary", y).toString(), /4 部已看/);
+  const after = fs.readFileSync(target, "utf8");
+  assert.ok(after.indexOf("02.01") < after.indexOf("03.01"));
+});
+
+test("跨年封面排除旧片，优先精选，年度电影居中", () => {
+  const { coverIds } = require("../js/year.js");
+  const films = Array.from({ length: 7 }, (_, i) => ({
+    id: String(i),
+    year: 2025 + Math.min(i, 2),
+    date: "01.0" + (i + 1),
+  }));
+  assert.deepEqual(coverIds(2027, { films: films.slice(0, 1) }), []);
+  assert.deepEqual(coverIds(2027, { films }), ["1", "2", "3", "4", "5"]);
+  assert.deepEqual(coverIds(2027, { films, winner: "6", picks: ["6", "5"] }), [
+    "5",
+    "1",
+    "6",
+    "2",
+    "3",
+  ]);
+});
+
+test("同一天多场电影只算一个观影日，按月份提供回顾变量", () => {
+  const { calendar, stars } = require("../js/year.js");
+  const films = ["01.03", "01.03", "11.01"].map((date, i) => ({
+    date,
+    rating: 3 + i,
+    minutes: 81,
+  }));
+  const { weekend, daysSeen, variables: v } = calendar(2027, films);
+  assert.equal(weekend, 2);
+  assert.equal(daysSeen, 2);
+  assert.equal(v.sundays, 1);
+  assert.equal(v.month1Mean, "3.50");
+  assert.equal(v.month11Mean, v.novemberMean);
+  assert.equal(v.month12Mean, "—");
+  assert.deepEqual([v.count, v.hours, v.minutes], [3, 4, 3]);
+  assert.equal(stars(3.5), "★★★½");
+});
+
+test("年度数据和回顾引用由同一套规则校验", () => {
+  const { validate } = require("./report.cjs");
+  const movie = load(years()[0]).films[0];
+  const year = 2027;
+  const film = { ...movie, date: "01.01", year };
+  const other = { ...film, id: film.id + "1" };
+  const report = { films: [film, other], winner: film.id };
+  const check = (patch) => validate(year, { ...report, ...patch }, () => true);
+  check({ picks: [other.id] });
+  assert.throws(
+    () => check({ films: [{ ...film, year: year - 2 }], picks: [film.id] }),
+    /当年/,
+  );
+  const slide = {
+    id: film.id,
+    title: "标题",
+    headline: "{month12Mean}",
+    text: "{count}",
+  };
+  check({ stories: [slide] });
+  assert.throws(
+    () => check({ stories: [{ ...slide, text: "{month13Mean}" }] }),
+    /未知回顾变量/,
+  );
 });

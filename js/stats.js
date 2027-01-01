@@ -3,17 +3,11 @@ function setupStats(
   films,
   { month, genre, score, region, show, filter, q },
 ) {
-  const count = films.length,
-    total = films.reduce((s, x) => s + x.minutes, 0);
-  const hours = Math.floor(total / 60),
-    minutes = total % 60;
-  const weekday = (film) =>
-    new Date(year, film.monthNumber - 1, +film.date.slice(-2)).getDay();
-  const weekend = films.filter((film) => [0, 6].includes(weekday(film))).length;
-  const daysSeen = (group) => new Set(group.map((film) => film.date)).size;
-  const months = Array.from({ length: 12 }, (_, i) =>
-    films.filter((x) => x.monthNumber === i + 1),
+  const { months, weekend, daysSeen, variables } = movieYear.calendar(
+    year,
+    films,
   );
+  const { count, hours, minutes } = variables;
   const peak = Math.max(...months.map((a) => a.length));
   const active = months.flatMap((a, i) => (a.length === peak ? [i + 1] : []));
   const monthMeans = months.map((a) =>
@@ -46,7 +40,7 @@ function setupStats(
       node.append(span);
     }
   }
-  $("#rhythm h2").textContent = daysSeen(films) + " 个观影日";
+  $("#rhythm h2").textContent = daysSeen + " 个观影日";
   facts("#rhythm .intro", [
     "周末 " + weekend + " 部，占 " + Math.round((100 * weekend) / count) + "%",
     "单月最多 " + peak + " 部（" + active.join("、") + " 月）",
@@ -211,11 +205,5 @@ function setupStats(
     b.onclick = () => filter(q, names[0]);
     $(".directors").append(b);
   }
-  return {
-    count,
-    hours,
-    minutes,
-    sundays: daysSeen(films.filter((film) => weekday(film) === 0)),
-    novemberMean: avg(months[10]),
-  };
+  return variables;
 }

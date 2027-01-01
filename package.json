@@ -8,10 +8,13 @@
     "diary": "node tools/diary.cjs",
     "check": "node tools/check.cjs",
     "test": "node tools/check.cjs && node --test tools/*.test.cjs",
-    "smoke": "node tools/smoke.cjs"
+    "smoke": "node tools/smoke.cjs",
+    "share": "node tools/share/index.cjs",
+    "smoke:next": "node tools/next-year.cjs"
   },
   "devDependencies": {
     "playwright": "1.62.1",
-    "prettier": "3.5.3"
+    "prettier": "3.5.3",
+    "qrcode": "1.5.4"
   }
 }

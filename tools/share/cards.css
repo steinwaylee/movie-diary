@@ -1,0 +1,306 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+body {
+  color: #191b20;
+  background: white;
+  font-family:
+    -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC",
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  --blue: #155cc5;
+}
+main {
+  width: 1000px;
+  height: 1000px;
+  overflow: hidden;
+}
+header,
+header div,
+.diary article div,
+.holes,
+.special p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header {
+  font-size: 45px;
+  font-weight: 650;
+  letter-spacing: -1.5px;
+}
+header div {
+  gap: 14px;
+}
+header span {
+  color: #555e6e;
+  font-size: 23px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.slate {
+  height: 1em;
+}
+strong {
+  color: var(--blue);
+}
+.art {
+  width: 100%;
+  display: block;
+  aspect-ratio: 2/3;
+  object-fit: cover;
+  border-radius: 8px;
+}
+.fit {
+  display: block;
+  white-space: nowrap;
+  transform-origin: center;
+}
+
+.wall header {
+  height: 124px;
+  padding: 0 10px 0 23px;
+  font-size: 38px;
+}
+.wall b {
+  font-size: 46px;
+}
+.wall header span {
+  font-size: 25px;
+  margin: 0 13px 0 auto;
+}
+.wall header strong {
+  font-size: 28px;
+}
+.wall svg {
+  width: 114px;
+  height: 114px;
+}
+.wall section {
+  position: relative;
+  margin: 0 auto;
+  width: min(965px, calc(1300px * var(--columns) / var(--lines)));
+  height: min(860px, calc(1448px * var(--lines) / var(--columns)));
+}
+.wall section img {
+  position: absolute;
+  padding: 1.6px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.diary {
+  padding: 32px 46px 24px;
+}
+.diary header {
+  height: 54px;
+  margin-bottom: 24px;
+}
+.diary em {
+  font-style: normal;
+  font-weight: 400;
+  color: #98a4b7;
+}
+.diary section {
+  height: 866px;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  align-content: space-around;
+  gap: 0 10px;
+}
+.diary article {
+  min-width: 0;
+  text-align: center;
+}
+.diary .art {
+  margin: auto;
+  width: var(--width);
+  box-shadow: 0 4px 10px #19233119;
+  outline: 1px solid #00000009;
+  outline-offset: -1px;
+}
+.diary article b {
+  margin: 8px 0 2px;
+  line-height: 25px;
+  font-size: 22px;
+  font-weight: 650;
+}
+.diary article div {
+  font-size: min(17px, calc(var(--width) / 8));
+  color: #606873;
+  line-height: 22px;
+  width: var(--width);
+  margin: auto;
+}
+.diary article span {
+  color: #282a30;
+  font:
+    550 min(19px, calc(var(--width) / 7)) Arial,
+    sans-serif;
+  letter-spacing: -1px;
+}
+
+.special {
+  padding: 40px 44px;
+  display: flex;
+  flex-direction: column;
+}
+.special header {
+  font-size: 24px;
+  letter-spacing: 1px;
+}
+.special h1 {
+  font-size: 95px;
+  line-height: 1;
+  letter-spacing: -5px;
+  margin-top: 39px;
+  transform-origin: left;
+}
+.special p {
+  margin-top: 10px;
+  font-size: 29px;
+  color: #39475d;
+  font-weight: 500;
+  gap: 25px;
+  transform-origin: left;
+}
+.special section {
+  margin: auto -44px;
+}
+.reel {
+  background: #171b24;
+  padding: 12px 0;
+}
+.holes i {
+  width: 22px;
+  height: 15px;
+  background: white;
+  border-radius: 3px;
+}
+.frames,
+.dates,
+.picks section {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.frames,
+.dates {
+  width: min(100%, var(--reel));
+  margin: 12px auto;
+  gap: 14px;
+  padding: 0 28px;
+  text-align: center;
+}
+.frames .art {
+  border-radius: 3px;
+}
+.dates {
+  margin-top: 24px;
+}
+.dates strong {
+  font-size: 36px;
+}
+.dates b {
+  font-size: 27px;
+  margin: 5px 0;
+}
+.dates span {
+  font-size: 19px;
+  color: #5a6274;
+}
+
+.picks {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-family: "Songti SC", "STSong", serif;
+  color: #fffefa;
+}
+.picks section {
+  min-height: 0;
+  gap: 5px;
+}
+figure {
+  position: relative;
+  overflow: hidden;
+}
+figure img,
+figure:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+figure:after {
+  content: "";
+  background:
+    linear-gradient(0deg, #05090e47, transparent 33%),
+    radial-gradient(ellipse 79% 70% at 98% 108%, #02050990, transparent 93%);
+}
+figcaption {
+  position: absolute;
+  bottom: 14px;
+  right: 17px;
+  left: 17px;
+  text-align: right;
+  z-index: 1;
+  text-shadow: 0 1px 4px #0007;
+}
+figcaption .fit {
+  transform-origin: right;
+}
+figcaption b {
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: 0.075em;
+}
+figcaption i {
+  font:
+    italic 15.5px/1.04 Baskerville,
+    Georgia,
+    serif;
+  letter-spacing: 0.025em;
+  margin-top: 5px;
+}
+.picks section:has(figure:nth-child(3)) b {
+  font-size: 23px;
+}
+.winner figcaption {
+  bottom: 24px;
+  right: 28px;
+}
+.winner b {
+  font-size: 55px;
+  letter-spacing: 0.14em;
+}
+.winner i {
+  font-size: 22px;
+  margin-top: 6px;
+  letter-spacing: 0.04em;
+}
+.winner small {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  justify-content: end;
+  font:
+    500 15px "PingFang SC",
+    sans-serif;
+  letter-spacing: 0.15em;
+  margin-bottom: 11px;
+}
+.winner svg {
+  height: 24px;
+  width: 17px;
+}
+.winner svg:last-child {
+  transform: scaleX(-1);
+}
+.winner:after {
+  background: radial-gradient(ellipse 27% 95% at 100% 79%, #0009, transparent);
+}
