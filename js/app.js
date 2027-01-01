@@ -21,6 +21,7 @@ const cn = {
   Western: "西部",
   Documentary: "纪录片",
   USA: "美国",
+  "United Arab Emirates": "阿联酋",
   China: "中国大陆",
   UK: "英国",
   France: "法国",
@@ -135,7 +136,7 @@ function start(year, report) {
   const stats = setupStats(year, films, diary);
   document.title = year + " · 观影手记";
   all(".yearLabel,#year").forEach((el) => (el.textContent = year));
-  $("#list h2").textContent = "我的 " + films.length + " 部电影";
+  $("#list h2").textContent = films.length + " 部电影";
   const featured = items(
     report.cover?.length ? report.cover : films.slice(0, 5).map((x) => x.id),
   );
@@ -163,8 +164,10 @@ function start(year, report) {
   }
   const picks = items(report.picks);
   const special = items(report.recommended);
+  const screenings = items(report.screenings?.ids);
   const stars = films.filter((x) => x.rating === 5);
-  $("#ten").hidden = !picks.length && !stars.length && !special.length;
+  $("#ten").hidden =
+    !picks.length && !stars.length && !special.length && !screenings.length;
   $('a[href="#ten"]').hidden = $("#ten").hidden;
   $("#range").textContent = year - 1 + " – " + year;
   $("#picksTitle").textContent = $('a[href="#ten"]').textContent =
@@ -179,8 +182,27 @@ function start(year, report) {
     b.onclick = () => diary.show(special, i);
     $(".also").append(b);
   });
+  if (screenings.length) {
+    $("#format").textContent = report.screenings.format;
+    $("#venue").textContent = report.screenings.venue;
+    screenings.sort((a, b) => a.date.localeCompare(b.date));
+    screenings.forEach((film, i) => {
+      const button = document.createElement("button");
+      button.className = "movie";
+      button.innerHTML =
+        '<span class="cover"><img loading="lazy"></span><span class="date"></span><span></span>';
+      const poster = button.querySelector("img");
+      poster.src = film.pic;
+      poster.alt = fullName(film);
+      button.querySelector(".date").textContent = film.date;
+      paintStars(button.lastElementChild, film.rating);
+      button.onclick = () => diary.show(screenings, i);
+      $("#screeningFilms").append(button);
+    });
+    $("#screenings").hidden = false;
+  }
   $("#starlog").hidden = !stars.length;
-  $("#starlog h3").textContent = "全年 " + stars.length + " 部五星电影";
+  $("#starlog h3").textContent = stars.length + " 部五星电影";
   $("#starlog .intro").textContent = report.starNote || "";
   diary.draw($("#favs"), stars, true);
   plans.forEach(renderPlan);

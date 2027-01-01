@@ -27,7 +27,7 @@
         </a>
         <div class="links">
           <a href="#ten">年度十佳</a><a href="#rhythm">观影日历</a
-          ><a href="#taste">我的口味</a><a href="#list">全部电影</a>
+          ><a href="#taste">选片与评分</a><a href="#list">全部电影</a>
         </div>
         <div class="flex">
           <select id="yearPicker" aria-label="选择年份" hidden></select
@@ -74,6 +74,13 @@
         <h2 id="picksTitle"></h2>
         <div class="also"></div>
         <div id="ranking"></div>
+        <aside id="screenings" aria-labelledby="format" hidden>
+          <div>
+            <h3 id="format"></h3>
+            <p id="venue"></p>
+          </div>
+          <div id="screeningFilms"></div>
+        </aside>
         <div id="starlog" hidden>
           <h3></h3>
           <p class="intro"></p>
@@ -83,7 +90,7 @@
       <section id="rhythm">
         <div class="label">观影日历</div>
         <h2></h2>
-        <p class="intro"></p>
+        <p class="intro facts"></p>
         <div class="panel cal">
           <div id="calendar"></div>
           <div class="between">
@@ -93,15 +100,15 @@
               ><span><i class="day mid"></i>3.5–4.5 星</span
               ><span><i class="day high"></i>五星</span>
             </div>
-            <span class="hint">每格一天 · 点击月份筛选 · 点击色块查看电影</span>
+            <span class="hint">点月份筛选，点日期查看影片</span>
           </div>
         </div>
         <div id="plans"></div>
       </section>
       <section id="taste">
-        <div class="label">我的口味</div>
-        <h2></h2>
-        <p class="intro"></p>
+        <div class="label">观影统计</div>
+        <h2>选片与评分</h2>
+        <p class="intro facts"></p>
         <div class="panels">
           <div class="panel">
             <h3></h3>
@@ -125,7 +132,7 @@
           </div>
         </div>
         <p class="note">
-          类型与出品地各展示前七项，合拍片或多类型电影可以计入多项。点选条形图或导演即可筛选片单。
+          类型和出品地各列前七，一部影片可计入多项。点图表或导演筛选。
         </p>
       </section>
       <section id="list">

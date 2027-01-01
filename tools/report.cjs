@@ -61,6 +61,7 @@ function validate(
     picks = [],
     cover = [],
     recommended = [],
+    screenings,
     winner,
     stories = [],
   } = report;
@@ -114,7 +115,17 @@ function validate(
   }
   if (winner) assert.ok(watched.has(winner), "年度电影不在片单中");
   assert.ok(cover.length <= 5 && picks.length <= 10);
-  for (const list of [picks, cover, recommended]) {
+  if (screenings) {
+    assert.ok(
+      text(screenings.format) && text(screenings.venue),
+      "缺少放映格式或影院",
+    );
+    assert.ok(
+      Array.isArray(screenings.ids) && screenings.ids.length,
+      "缺少影院片单",
+    );
+  }
+  for (const list of [picks, cover, recommended, screenings?.ids ?? []]) {
     assert.ok(
       Array.isArray(list) && new Set(list).size === list.length,
       "推荐列表有误或重复",

@@ -7,23 +7,22 @@ function setupStats(
     total = films.reduce((s, x) => s + x.minutes, 0);
   const hours = Math.floor(total / 60),
     minutes = total % 60;
-  const dates = films.map(
-    (x) => new Date(year, x.monthNumber - 1, +x.date.slice(-2)),
-  );
-  const weekdays = Array.from(
-    { length: 7 },
-    (_, i) => dates.filter((d) => d.getDay() === i).length,
-  );
-  const busiest = weekdays.indexOf(Math.max(...weekdays));
-  const weekend = weekdays[0] + weekdays[6];
+  const weekday = (film) =>
+    new Date(year, film.monthNumber - 1, +film.date.slice(-2)).getDay();
+  const weekend = films.filter((film) => [0, 6].includes(weekday(film))).length;
+  const daysSeen = (group) => new Set(group.map((film) => film.date)).size;
   const months = Array.from({ length: 12 }, (_, i) =>
     films.filter((x) => x.monthNumber === i + 1),
   );
   const peak = Math.max(...months.map((a) => a.length));
   const active = months.flatMap((a, i) => (a.length === peak ? [i + 1] : []));
-  const best = months
-    .filter((a) => a.length)
-    .sort((a, b) => avg(b) - avg(a))[0];
+  const monthMeans = months.map((a) =>
+    a.length ? a.reduce((sum, film) => sum + film.rating, 0) / a.length : 0,
+  );
+  const bestMean = Math.max(...monthMeans);
+  const bestMonths = monthMeans.flatMap((mean, i) =>
+    mean === bestMean ? [i + 1] : [],
+  );
   $("#summary").textContent =
     count + " 部电影，" + hours + " 小时 " + minutes + " 分钟";
   for (const [value, unit, label] of [
@@ -38,46 +37,37 @@ function setupStats(
       "<b>" + value + "</b><span>" + unit + "</span><p>" + label + "</p>";
     $(".metrics").append(div);
   }
-  $("#rhythm h2").textContent =
-    "星期" + "日一二三四五六"[busiest] + "，最常看电影";
-  $("#rhythm .intro").textContent =
-    "周六和周日共看了 " +
-    weekend +
-    " 部，占全年 " +
-    Math.round((100 * weekend) / count) +
-    "%。" +
-    active.join(" 月、") +
-    " 月看得最多，" +
-    peak +
-    " 部。" +
-    best[0].monthNumber +
-    " 月的平均分最高，达到 " +
-    avg(best) +
-    " 星。";
+  // Keep each comparison together when the summary wraps on a small screen.
+  function facts(selector, parts) {
+    const node = $(selector);
+    for (const fact of parts.filter(Boolean)) {
+      const span = document.createElement("span");
+      span.textContent = fact;
+      node.append(span);
+    }
+  }
+  $("#rhythm h2").textContent = daysSeen(films) + " 个观影日";
+  facts("#rhythm .intro", [
+    "周末 " + weekend + " 部，占 " + Math.round((100 * weekend) / count) + "%",
+    "单月最多 " + peak + " 部（" + active.join("、") + " 月）",
+    "最高月均分 " +
+      bestMean.toFixed(2) +
+      " 星（" +
+      bestMonths.join("、") +
+      " 月）",
+  ]);
+
   const recent = films.filter((x) => x.year === year),
     older = films.filter((x) => x.year < year);
   const earliest = films.reduce((a, b) => (a.year <= b.year ? a : b));
-  $("#taste h2").textContent =
-    recent.length > older.length && older.length && +avg(recent) < +avg(older)
-      ? "新片看得多，旧片分更高"
-      : "这一年的选片与评分";
-  $("#taste .intro").textContent =
-    (recent.length
-      ? year +
-        " 年出品的 " +
-        recent.length +
-        " 部电影，平均 " +
-        avg(recent) +
-        " 星。"
-      : "") +
-    (older.length
-      ? "往年作品共 " + older.length + " 部，平均 " + avg(older) + " 星。"
-      : "") +
-    "年代最早的是 " +
-    earliest.year +
-    " 年的《" +
-    earliest.zh +
-    "》。";
+  facts("#taste .intro", [
+    recent.length &&
+      year + " 年新片 " + recent.length + " 部，均分 " + avg(recent) + " 星",
+    older.length &&
+      "往年作品 " + older.length + " 部，均分 " + avg(older) + " 星",
+    older.length &&
+      "最早的一部是《" + earliest.zh + "》（" + earliest.year + "）",
+  ]);
   const axis = document.createElement("div");
   axis.className = "month axis";
   axis.innerHTML =
@@ -165,14 +155,16 @@ function setupStats(
     [...scores].sort((a, b) => b[0] - a[0]),
     score,
   );
+  const [rating, frequency] = scores[0];
   caption(
     "#ratings",
-    "最常给出 " + scores[0][0] + " 星",
-    "共 " +
-      scores[0][1] +
-      " 部，占全年 " +
-      Math.round((scores[0][1] * 100) / count) +
-      "%。",
+    "评分分布",
+    rating +
+      " 星 · " +
+      frequency +
+      " 部（" +
+      Math.round((frequency * 100) / count) +
+      "%）",
   );
   for (const [id, options, el, field] of [
     ["#genres", genres, genre, "genres"],
@@ -181,19 +173,20 @@ function setupStats(
     graph(id, options, el);
     const key = options[0][0],
       group = films.filter((x) => x[field].includes(key));
+    const label = field === "genres" ? "影片类型" : "出品地";
+    const unit = field === "genres" ? " 类" : " 个国家和地区";
     caption(
       id,
-      field === "genres"
-        ? "最常看" + (cn[key] || key) + "片"
-        : options.length + " 个出品国家和地区",
-      (cn[key] || key) +
-        "共 " +
+      label,
+      options.length +
+        unit +
+        " · " +
+        (cn[key] || key) +
+        " " +
         group.length +
-        " 部，平均 " +
+        " 部 · 均分 " +
         avg(group) +
-        " 星，其中 " +
-        group.filter((x) => x.rating === 5).length +
-        " 部五星。",
+        " 星",
     );
   }
   const pairs = new Map();
@@ -205,8 +198,8 @@ function setupStats(
   }
   caption(
     "#directors",
-    "多次遇见的导演",
-    pairs.size ? "右侧为作品平均分。" : "今年每位导演只看了一部作品。",
+    "导演",
+    pairs.size ? "每位至少 2 部 · 右侧为均分" : "每位导演各 1 部",
   );
   for (const { a, names } of pairs.values()) {
     const b = document.createElement("button");
@@ -222,7 +215,7 @@ function setupStats(
     count,
     hours,
     minutes,
-    sundays: weekdays[0],
+    sundays: daysSeen(films.filter((film) => weekday(film) === 0)),
     novemberMean: avg(months[10]),
   };
 }
